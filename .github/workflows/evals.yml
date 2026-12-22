@@ -1,0 +1,49 @@
+name: evals
+on:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install shellcheck, jq and tmux
+        run: sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y shellcheck jq tmux make
+      - name: Scripts parse
+        run: |
+          shopt -s nullglob
+          for f in evals/*.sh scripts/*.sh tests/*.sh; do echo "parse $f"; bash -n "$f"; done
+      - name: Test suite
+        run: bash tests/run.sh
+
+  eval-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Tools present
+        run: jq --version && bash --version | head -1
+      - name: Gate scripts and thresholds from the base branch
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          git fetch --depth=1 origin "$BASE_REF"
+          git checkout FETCH_HEAD -- evals/score.sh evals/gate.sh evals/test-score.sh evals/thresholds.json evals/fixtures
+      - name: Scripts parse
+        run: |
+          shopt -s nullglob
+          for f in evals/*.sh scripts/*.sh tests/*.sh; do echo "parse $f"; bash -n "$f"; done
+      - name: Scorer self-test
+        run: evals/test-score.sh
+      - name: Gate on the newest results (warning-only in weeks 1 to 2)
+        env:
+          GATE_MODE: warn   # warn = a miss adds a warning and the check stays green; enforce = a miss fails the check
+        run: |
+          if evals/gate.sh evals/thresholds.json; then exit 0; fi
+          echo "::warning title=Eval gate::No results file or a score below its floor (see the run summary). GATE_MODE=$GATE_MODE"
+          [ "$GATE_MODE" = warn ]

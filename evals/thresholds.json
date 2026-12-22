@@ -1,0 +1,3 @@
+[
+  { "suite": "golden", "cond": "repo", "min_pass_rate": 0.6, "max_cost_per_pass_usd": 3.0 }
+]

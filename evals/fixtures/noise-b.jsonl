@@ -1,0 +1,6 @@
+{"task":"T1","cond":"repo","pass":1}
+{"task":"T1","cond":"repo","pass":1}
+{"task":"T1","cond":"repo","pass":1}
+{"task":"T2","cond":"repo","pass":1}
+{"task":"T2","cond":"repo","pass":1}
+{"task":"T2","cond":"repo","pass":0}
